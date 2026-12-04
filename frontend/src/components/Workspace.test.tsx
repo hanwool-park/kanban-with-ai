@@ -429,6 +429,15 @@ describe("Workspace", () => {
     expect(await within(screen.getByTestId("board-menu")).findByText("Fresh share")).toBeInTheDocument();
   });
 
+  it("refreshes the board list when the app comes back on screen", async () => {
+    renderWorkspace();
+    await screen.findByDisplayValue("Alpha column");
+    vi.mocked(api.listBoards).mockResolvedValue([summary(1, "Alpha"), summary(9, "Fresh share", false)]);
+    fireEvent(document, new Event("visibilitychange"));
+    await userEvent.click(screen.getByTestId("board-switcher"));
+    expect(await within(screen.getByTestId("board-menu")).findByText("Fresh share")).toBeInTheDocument();
+  });
+
   it("leaves a board that disappeared from the refreshed list", async () => {
     renderWorkspace();
     await screen.findByDisplayValue("Alpha column");

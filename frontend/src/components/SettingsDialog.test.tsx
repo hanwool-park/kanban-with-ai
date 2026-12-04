@@ -40,6 +40,7 @@ describe("SettingsDialog", () => {
   it("explains adding the app to a home screen and shows the office-network address as a QR code", async () => {
     const { dialog } = renderDialog();
     expect(dialog).toHaveTextContent("Safari의 공유 버튼 → 홈 화면에 추가");
+    expect(dialog).toHaveTextContent("처음 열 때 한 번 더 로그인해요");
     expect(await within(dialog).findByText("http://192.168.0.10:8000")).toBeInTheDocument();
     expect(within(dialog).getByTitle("이 앱 주소 QR 코드")).toBeInTheDocument();
   });

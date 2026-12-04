@@ -385,6 +385,19 @@ describe("KanbanBoard", () => {
     expect(await screen.findByText("Fresh")).toBeInTheDocument();
   });
 
+  it("refreshes when the app comes back on screen, as a home-screen app on a phone does", async () => {
+    renderBoard();
+    await loaded();
+    vi.mocked(getBoard).mockResolvedValue(
+      makeBoard(
+        { columns: columns(["card-2"]), cards: { "card-2": { id: "card-2", title: "Fresh", details: "" } } },
+        5
+      )
+    );
+    fireEvent(document, new Event("visibilitychange")); // iOS sends this, not a window focus, when the app returns
+    expect(await screen.findByText("Fresh")).toBeInTheDocument();
+  });
+
   it("ignores a refresh that is not newer", async () => {
     renderBoard();
     await loaded();

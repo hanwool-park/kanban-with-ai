@@ -59,9 +59,24 @@ test.describe("a member", () => {
 
     const settings = await openAppSettings(page);
     await expect(settings.getByRole("link", { name: "커피 한 잔 보내기" })).toBeVisible();
-    await expect(settings.getByText(/홈 화면에 추가/)).toBeVisible();
+    await expect(settings.getByText(/공유 버튼 → 홈 화면에 추가/)).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
     await page.screenshot({ path: test.info().outputPath("settings.png"), fullPage: true });
+  });
+
+  test("the AI chat opens full screen and the board menu stays on screen", async ({ page }) => {
+    await page.getByTestId("ai-chat-toggle").click();
+    const chat = page.getByTestId("ai-chat");
+    await expect(chat.getByRole("button", { name: "AI 채팅 닫기" })).toBeInViewport();
+    await expect(chat.getByRole("textbox")).toBeInViewport();
+    expect(await fitsWidth(page)).toBe(true);
+    await chat.getByRole("button", { name: "AI 채팅 닫기" }).click();
+    await expect(chat).toHaveCount(0);
+
+    await page.getByTestId("board-switcher").click();
+    const menu = await page.getByTestId("board-menu").boundingBox();
+    expect(menu!.x).toBeGreaterThanOrEqual(0);
+    expect(menu!.x + menu!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
   test("the app can be added to the home screen: manifest and icons are served", async ({ page, request }) => {

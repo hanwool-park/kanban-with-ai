@@ -1,5 +1,6 @@
 {
   "name": "frontend",
+  "author": "박한울 (https://github.com/hanwool-park)",
   "version": "0.1.0",
   "private": true,
   "scripts": {

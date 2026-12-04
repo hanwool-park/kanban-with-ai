@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -46,6 +47,23 @@ describe("AISettingsDialog", () => {
     for (const fn of [getAISettings, saveAISettings, resetAISettings, testAISettings]) vi.mocked(fn).mockReset();
     onChanged.mockReset();
     onClose.mockReset();
+  });
+
+  it("keeps a choice made before a late, discarded load answers (development loads twice)", async () => {
+    const answers: ((view: AISettings) => void)[] = [];
+    vi.mocked(getAISettings).mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    render(
+      <StrictMode>
+        <AISettingsDialog onClose={onClose} onChanged={onChanged} />
+      </StrictMode>
+    );
+    expect(answers).toHaveLength(2); // StrictMode mounts, unmounts and mounts again
+    await act(async () => answers[1](adminView()));
+    const dialog = screen.getByRole("dialog", { name: "AI 설정" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("제공자"), "custom");
+    await act(async () => answers[0](adminView())); // the first, discarded load answers last
+    expect(within(dialog).getByLabelText("제공자")).toHaveValue("custom");
+    expect(within(dialog).getByLabelText("서버 주소")).toBeInTheDocument();
   });
 
   it("shows members the current model and that only admins can change it", async () => {

@@ -36,10 +36,11 @@ describe("Login", () => {
     expect(await screen.findByText(/데모 계정: user \/ password/)).toBeInTheDocument();
   });
 
-  it("shows the brand with Kanvas in the accent color", () => {
+  it("shows the brand with Kanvas in the accent color", async () => {
     render(<Login onAuthenticated={onAuthenticated} />);
     expect(screen.getByRole("heading", { name: "Kanvas Studio" })).toBeInTheDocument();
     expect(screen.getByText("Kanvas")).toHaveClass("text-[var(--accent)]");
+    await screen.findByText(/데모 계정/); // the sign-up settings have arrived
   });
 
   it("signs in through the API", async () => {

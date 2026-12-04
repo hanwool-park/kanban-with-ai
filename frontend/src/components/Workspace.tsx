@@ -94,6 +94,7 @@ export const Workspace = ({ user, onLogout }: WorkspaceProps) => {
   // Keep the board list current: boards shared with you appear, removed ones disappear.
   useEffect(() => {
     const refresh = () => {
+      if (document.hidden) return;
       listBoards()
         .then((list) => {
           setBoards(list);
@@ -102,7 +103,11 @@ export const Workspace = ({ user, onLogout }: WorkspaceProps) => {
         .catch(() => {});
     };
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh); // a home-screen app coming back on screen
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [boardId]);
 
   const handleCreateBoard = async (name: string) => {

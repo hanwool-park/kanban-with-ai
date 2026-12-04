@@ -48,7 +48,7 @@ tests/                        # Playwright E2E (auth, boards, sharing, admin, ai
   - A `409` replaces the board with the server's latest version and shows a notice; other failures show a warning and retry on the next edit.
   - Server-originated boards (load, conflict, AI update) are applied without being saved back.
   - Pending edits are flushed when the board unmounts, before each AI request, and (via the `flush()` ref handle) before sign-out.
-  - Idle boards refresh on window focus and every 15 seconds to pick up other members' changes.
+  - Idle boards refresh on window focus, when the page becomes visible again (a home-screen app on a phone sends `visibilitychange`, not `focus`) and every 15 seconds to pick up other members' changes. The board list refreshes on the same two events.
   - A 404 on load, save or refresh calls `onLost`; `Workspace` drops the board and shows a notice.
   - The open card (`openCardId`) is owned by `Workspace`. `CardModal` saves what was typed when it unmounts without being settled by its own buttons (back, forward, a card link); cancel, close and delete settle it. A card deleted meanwhile is not brought back.
 

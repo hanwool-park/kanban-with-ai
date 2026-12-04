@@ -54,9 +54,13 @@ export const AISettingsDialog = ({ onClose, onChanged }: AISettingsDialogProps) 
   };
 
   useEffect(() => {
+    let current = true; // an answer for an unmounted dialog (React mounts twice in development) must not reset edits
     getAISettings()
-      .then(applySettings)
-      .catch((err) => setLoadError(err instanceof Error ? err.message : "설정을 불러오지 못했습니다"));
+      .then((next) => current && applySettings(next))
+      .catch((err) => current && setLoadError(err instanceof Error ? err.message : "설정을 불러오지 못했습니다"));
+    return () => {
+      current = false;
+    };
   }, []);
 
   const run = async (action: () => Promise<void>) => {

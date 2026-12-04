@@ -47,6 +47,7 @@ What is built, what each part promises, and what is still open.
 ### Web app: iPhone, iPad and Mac
 - [x] Manifest, icons and iOS tags: added to a home screen or the Dock, it opens in its own window
 - [x] Phone layout: compact header, one column per screen with swipe snapping, 16px fields so Safari does not zoom in
+- [x] A home-screen app shows other members' changes as soon as it comes back on screen (`visibilitychange`); it signs in once on its own, apart from Safari
 - [x] Back and forward: the address keeps the board, the open card and the Users screen; buttons in the header and the card editor; leaving a card by back, forward or a card link keeps what was typed
 - [x] Save: a header button and Ctrl/Cmd+S save at once (saving is automatic too)
 - [x] Settings dialog: account actions, install steps with a QR code of the office-network address (`PUBLIC_URL` from `start.sh`), and the developer's coffee link with a QR code

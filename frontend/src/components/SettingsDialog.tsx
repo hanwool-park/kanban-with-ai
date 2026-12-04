@@ -90,6 +90,7 @@ export const SettingsDialog = ({ user, onClose, onChangePassword, onManageUsers,
               설치
             </li>
           </ul>
+          <p>홈 화면에 추가한 앱은 Safari와 따로 로그인 정보를 가져서, 처음 열 때 한 번 더 로그인해요.</p>
           {address ? (
             <Qr value={address} title="이 앱 주소 QR 코드">
               <p>휴대폰 카메라로 찍으면 이 주소가 열려요.</p>

@@ -3,6 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 
+// CodeMirror draws callout and table boxes in React roots of their own, outside any act(). The tests wait for what
+// those boxes show with waitFor, so React is told not to expect act() in this file (Testing Library still sets it
+// for its own calls).
+const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+beforeAll(() => {
+  actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+});
+afterAll(() => {
+  actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+});
+
 const setup = (value: string, props: Partial<Parameters<typeof MarkdownEditor>[0]> = {}) => {
   const onChange = vi.fn();
   const view = render(<MarkdownEditor value={value} onChange={onChange} labelledBy="label" maxLength={5000} {...props} />);

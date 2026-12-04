@@ -211,10 +211,13 @@ export const KanbanBoard = ({
           if (isNotFound(err)) onLostRef.current();
         });
     };
+    // A phone sends visibilitychange, not focus, when a home-screen app comes back on screen.
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     const intervalId = setInterval(refresh, REFRESH_INTERVAL_MS);
     return () => {
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
       clearInterval(intervalId);
     };
   }, [boardId, applyServerBoard]);
