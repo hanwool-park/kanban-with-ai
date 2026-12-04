@@ -25,7 +25,7 @@ test("signs in with the demo admin account", async ({ page }) => {
 test("registers a new account whose first board holds the guide cards", async ({ page }) => {
   const username = await signUp(page, "reg");
   await expect(page.getByTestId("board-switcher")).toHaveText("내 보드");
-  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(4);
+  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(6);
   await expect(page.getByTestId("column-col-backlog")).toContainText("Kanvas Studio 시작하기");
   await expect(page.getByRole("button", { name: "설정", exact: true })).toHaveAttribute("title", `${username}님으로 로그인됨 - 설정`);
   // Regular members do not get the admin screen.

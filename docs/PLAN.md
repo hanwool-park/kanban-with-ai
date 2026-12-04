@@ -29,7 +29,7 @@ What is built, what each part promises, and what is still open.
 - [x] Drag and drop by mouse, touch (long press) and keyboard, with screen reader announcements
 - [x] Debounced, versioned saves; a conflict reloads the latest board; idle boards refresh every 15 seconds
 - [x] Card details in Obsidian-style Markdown (highlight, [[card links]], #tags, callouts, comments, task lists), formatted while typing in the card editor and the new-card form
-- [x] Guide cards on a new account's first board; a board can be reset to them
+- [x] Six sample cards on a new account's first board (five guides and an example card with every field filled); a board can be reset to them
 
 ### AI chat
 - [x] Sidebar chat that reads the current board and creates, edits and moves cards
@@ -51,6 +51,11 @@ What is built, what each part promises, and what is still open.
 - [x] Back and forward: the address keeps the board, the open card and the Users screen; buttons in the header and the card editor; leaving a card by back, forward or a card link keeps what was typed
 - [x] Save: a header button and Ctrl/Cmd+S save at once (saving is automatic too)
 - [x] Settings dialog: account actions, install steps with a QR code of the office-network address (`PUBLIC_URL` from `start.sh`), and the developer's coffee link with a QR code
+
+### Cards from a free AI (no API key)
+- [x] The AI chat help explains it in three steps, with the prompt (this board's columns and today's date) and a copy button that also works on plain http
+- [x] A message of `[카드]` blocks pasted into the AI chat makes the cards on the spot: no AI request, no API key, at most 30 at a time
+- [x] The prompt and the guide warn not to put company secrets or personal data into a free AI
 
 ## Open
 

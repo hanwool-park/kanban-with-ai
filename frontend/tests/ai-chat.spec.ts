@@ -168,7 +168,7 @@ test("blocked requests never reach the AI and suggest what does work", async ({ 
   }
   expect(calls).toBe(0);
   await expect(chat.getByTestId("ai-suggestions").last().getByRole("button", { name: "옵시디언 문법 도움말" })).toBeVisible();
-  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(4); // the guide cards are untouched
+  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(6); // the guide cards are untouched
 });
 
 test("an unrelated question is declined with suggestions", async ({ page }) => {

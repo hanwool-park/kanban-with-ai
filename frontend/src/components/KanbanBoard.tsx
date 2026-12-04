@@ -22,6 +22,7 @@ import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { CardModal } from "@/components/CardModal";
 import { AIChat } from "@/components/AIChat";
 import { createId, moveCard, type BoardData, type Card } from "@/lib/kanban";
+import { importCards, type ImportedCard } from "@/lib/cardImport";
 import { ApiError, getBoard, saveBoardData, type Board, type Member } from "@/lib/api";
 
 const SAVE_DELAY_MS = 500;
@@ -265,6 +266,16 @@ export const KanbanBoard = ({
     updateBoard((prev) => ({ ...prev, cards: { ...prev.cards, [card.id]: card } }));
   };
 
+  const handleImportCards = (cards: ImportedCard[]) => {
+    let notice = "";
+    updateBoard((prev) => {
+      const result = importCards(prev, cards, members.map((member) => member.username), () => createId("card"));
+      notice = result.notice;
+      return result.board;
+    });
+    return notice;
+  };
+
   const handleDeleteCard = (cardId: string) => {
     updateBoard((prev) => ({
       cards: Object.fromEntries(Object.entries(prev.cards).filter(([id]) => id !== cardId)),
@@ -357,6 +368,8 @@ export const KanbanBoard = ({
         onClose={onCloseChat}
         boardId={boardId}
         onBoardUpdate={applyServerBoard}
+        onImportCards={handleImportCards}
+        columnTitles={board.columns.map((column) => column.title)}
         beforeSend={flushSave}
       />
       {editingCard && (

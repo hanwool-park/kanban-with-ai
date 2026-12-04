@@ -1,7 +1,7 @@
 import json
 import re
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 import database as db
 from security import hash_password, hash_token, is_password_hash, new_token, verify_password
@@ -164,11 +164,26 @@ def test_sample_board_is_a_valid_four_column_board_of_guide_cards():
     assert sorted(placed) == sorted(board["cards"])  # every card sits in exactly one column
     assert normalize_board(BoardData.model_validate(board)) == board  # saves exactly as stored, no fields lost
 
+    assert [column["cardIds"] for column in board["columns"]] == [
+        ["card-guide-start", "card-guide-prompt"],
+        ["card-guide-format", "card-sample-meeting"],
+        ["card-guide-ai"],
+        ["card-guide-share"],
+    ]
     cards = board["cards"]
     assert cards["card-guide-start"]["title"] == "Kanvas Studio 시작하기"
     assert cards["card-guide-ai"]["assignee"] == "alice"
     assert cards["card-guide-format"]["dueDate"] > date.today().isoformat()  # an upcoming date, never overdue
-    assert all("가이드" in card["labels"] for card in cards.values())
+    assert all("가이드" in card["labels"] for card_id, card in cards.items() if card_id != "card-sample-meeting")
+    # The free-AI guide shows the answer format the AI chat reads, and points at the chat.
+    assert "[카드]" in cards["card-guide-prompt"]["details"] and "AI 채팅" in cards["card-guide-prompt"]["details"]
+    # The example card is filled in the way such a card comes out: every field and a checklist.
+    meeting = cards["card-sample-meeting"]
+    assert meeting["priority"] == "high"
+    assert meeting["dueDate"] == (date.today() + timedelta(days=2)).isoformat()
+    assert meeting["labels"] == ["회의", "샘플"]
+    assert meeting["assignee"] == "alice"
+    assert "- [ ]" in meeting["details"]
     # The guides demonstrate the card format they explain, and their card links point at real cards.
     assert "==옵시디언 문법==" in cards["card-guide-format"]["details"]
     titles = {card["title"] for card in cards.values()}

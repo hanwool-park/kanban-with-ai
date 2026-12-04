@@ -70,7 +70,7 @@ test.describe("a member", () => {
     await page.getByTestId("ai-chat-toggle").tap();
     const chat = page.getByTestId("ai-chat");
     await expect(chat.getByRole("button", { name: "AI 채팅 닫기" })).toBeInViewport();
-    await expect(chat.getByRole("textbox")).toBeInViewport();
+    await expect(chat.getByPlaceholder(/어시스턴트에게 물어보세요/)).toBeInViewport();
     expect(await fitsWidth(page)).toBe(true);
     await chat.getByRole("button", { name: "AI 채팅 닫기" }).tap();
     await expect(chat).toHaveCount(0);
@@ -96,15 +96,16 @@ test.describe("a member", () => {
     test.skip(browserName !== "chromium", "only Chrome's engine lets a test send real touches");
     await addCard(page, "col-backlog", "Second card");
     const column = page.getByTestId("column-col-backlog");
-    const titles = () => column.locator('article[data-testid^="card-"] h4').allTextContents();
+    // The order of the first two cards (the sample board already has cards in this column).
+    const titles = async () => (await column.locator('article[data-testid^="card-"] h4').allTextContents()).slice(0, 2);
     const [first, second] = await titles();
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
 
     // Holding the card first picks it up; dropping it below the second card reorders them, and that is saved.
-    const start = (await column.getByText(first, { exact: true }).boundingBox())!;
-    const end = (await column.getByText(second, { exact: true }).boundingBox())!;
+    const start = (await column.getByRole("heading", { name: first, exact: true }).boundingBox())!;
+    const end = (await column.getByRole("heading", { name: second, exact: true }).boundingBox())!;
     const saved = boardSaved(page);
     await touch("touchStart", start.x + 10, start.y + 5);
     // Wait until the card is really picked up (it fades), not for a fixed time: a busy page fires its timer late.
@@ -120,7 +121,7 @@ test.describe("a member", () => {
     // dropped card's floating copy has settled: a touch on that copy is outside the board and scrolls nothing.
     await expect(page.locator("article.cursor-grabbing")).toHaveCount(0);
     const scroller = page.getByTestId("board-scroll");
-    const from = (await column.getByText(second, { exact: true }).boundingBox())!;
+    const from = (await column.getByRole("heading", { name: second, exact: true }).boundingBox())!;
     await touch("touchStart", from.x + 20, from.y + 5);
     for (let step = 1; step <= 8; step++) await touch("touchMove", from.x + 20 - step * 25, from.y + 5);
     await touch("touchEnd");

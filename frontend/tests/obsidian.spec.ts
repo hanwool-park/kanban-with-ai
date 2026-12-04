@@ -92,7 +92,7 @@ test("the owner can bring the guide cards back from board settings", async ({ pa
   await dialog.getByRole("button", { name: "샘플 데이터로 초기화" }).click();
   await dialog.getByRole("button", { name: "네, 보드 초기화" }).click();
   await expect(page.getByTestId("card-card-guide-start")).toBeVisible();
-  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(4);
+  await expect(page.locator('article[data-testid^="card-"]')).toHaveCount(6);
 });
 
 test("board columns carry the cobalt shadow", async ({ page }) => {

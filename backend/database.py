@@ -36,13 +36,13 @@ GUIDE_START = """**Kanvas Studio**에 오신 것을 환영합니다. 이 카드�
 ## 카드 다루기
 - **만들기**: 컬럼 아래쪽의 *새 카드 추가*를 누릅니다
 - **편집**: 카드를 누르면 설명, 마감일, 우선순위, 담당자, 라벨을 바꿀 수 있어요
-- **이동**: 카드를 끌어 다른 컬럼에 놓습니다
+- **이동**: 카드를 끌어 다른 컬럼에 놓습니다 (휴대폰은 카드를 길게 누른 뒤 끕니다)
 - **컬럼 이름**: 컬럼 제목을 눌러 바로 고칩니다
 
 > [!tip] 키보드로 옮기기
 > 카드에 포커스를 두고 스페이스 키로 집은 뒤, 방향키로 옮기고 스페이스 키로 놓습니다.
 
-다음으로 읽을 카드: [[옵시디언 문법으로 설명 쓰기]]"""
+다음으로 읽을 카드: [[옵시디언 문법으로 설명 쓰기]], API 키가 없다면 [[무료 AI로 카드 만들기]]"""
 
 GUIDE_FORMAT = """카드 설명은 ==옵시디언 문법==(마크다운)으로 씁니다. 카드를 열고 글자를 누르면 그 자리의 원래 기호를 볼 수 있어요.
 
@@ -73,7 +73,7 @@ GUIDE_AI = """오른쪽 위 **AI 채팅**을 열고 평소 말투로 요청하�
 > [!warning] AI 채팅으로 할 수 없는 일
 > 카드 삭제(대신 Done으로 옮겨요), 컬럼 추가·삭제, 계정·보드·멤버 관리, API 키나 비밀번호 확인, Kanvas Studio와 관계없는 질문
 
-AI 모델과 API 키는 관리자가 채팅 창의 톱니바퀴에서 설정합니다."""
+AI 모델과 API 키는 관리자가 채팅 창의 톱니바퀴에서 설정합니다. API 키가 없다면 [[무료 AI로 카드 만들기]]를 보세요."""
 
 GUIDE_SHARE = """- **보드 공유**: 보드 이름 옆 톱니바퀴(보드 설정)에서 아이디로 멤버를 초대합니다
 - **보드 바꾸기·만들기**: 왼쪽 위 보드 이름을 누릅니다
@@ -84,24 +84,63 @@ GUIDE_SHARE = """- **보드 공유**: 보드 이름 옆 톱니바퀴(보드 설�
 다 읽은 카드는 이 카드처럼 **Done**으로 옮겨 두세요. 가이드 카드는 보드 설정의 *샘플 데이터로 초기화*로 언제든 다시 만들 수 있어요(지금 카드는 모두 바뀝니다)."""
 
 
+GUIDE_PROMPT = """API 키가 없어도 ChatGPT, Claude, Gemini **무료 버전**으로 회의 메모나 대화 내용을 카드로 만들 수 있어요.
+
+1. 오른쪽 위 **AI 채팅**을 열고 도움말의 *API 키 없이 무료 AI로 카드 만들기*에서 **프롬프트 복사**를 누릅니다
+2. 무료 AI에 프롬프트를 붙여 넣고, 맨 아래에 회의 메모나 대화 내용을 넣어 보냅니다
+3. AI가 준 답(코드 블록)을 복사해 **AI 채팅**에 붙여 넣고 보내면 카드가 만들어져요
+
+> [!example] 무료 AI의 답은 이렇게 생겼어요
+> ```
+> [카드] 주간 회의록 정리
+> 컬럼: To-do
+> 우선순위: 높음
+> 내용:
+> - [ ] 결정 사항 공유
+> ```
+
+> [!warning] 무료 AI에 넣은 내용은 그 회사로 전송돼요
+> 회사 기밀과 개인정보는 빼고 넣으세요.
+
+이렇게 만든 카드의 예: [[주간 회의록 정리]]"""
+
+SAMPLE_MEETING = """무료 AI로 회의 메모를 정리해 만든 카드의 예시예요. 마감일, 우선순위, 담당자, 라벨이 모두 채워져 있어요.
+
+## 할 일
+- [x] 회의 메모를 무료 AI에 붙여 넣기
+- [ ] 결정 사항을 팀원에게 공유
+- [ ] 다음 회의 안건 정리
+
+> [!note] 결정 사항
+> ==다음 주부터 주간 보고는 이 보드로 대신합니다=="""
+
+
 def sample_board(username: str) -> dict:
-    """A new account's first board: one guide card per column showing how Kanvas Studio works."""
+    """A new account's first board: guide cards that show how Kanvas Studio works, and an example card."""
 
     def card(card_id: str, title: str, details: str, **fields) -> dict:
         return {"id": card_id, "title": title, "details": details, "dueDate": None, "priority": None,
                 "labels": ["가이드"], "assignee": None, **fields}
 
     by_column = {
-        "col-backlog": card("card-guide-start", "Kanvas Studio 시작하기", GUIDE_START, priority="high"),
-        "col-todo": card("card-guide-format", "옵시디언 문법으로 설명 쓰기", GUIDE_FORMAT,
-                         labels=["가이드", "옵시디언"], dueDate=(date.today() + timedelta(days=7)).isoformat()),
-        "col-progress": card("card-guide-ai", "AI 채팅으로 보드 관리하기", GUIDE_AI,
-                             priority="medium", assignee=username),
-        "col-done": card("card-guide-share", "보드 공유와 계정", GUIDE_SHARE),
+        "col-backlog": [
+            card("card-guide-start", "Kanvas Studio 시작하기", GUIDE_START, priority="high"),
+            card("card-guide-prompt", "무료 AI로 카드 만들기", GUIDE_PROMPT, labels=["가이드", "무료 AI"]),
+        ],
+        "col-todo": [
+            card("card-guide-format", "옵시디언 문법으로 설명 쓰기", GUIDE_FORMAT,
+                 labels=["가이드", "옵시디언"], dueDate=(date.today() + timedelta(days=7)).isoformat()),
+            card("card-sample-meeting", "주간 회의록 정리", SAMPLE_MEETING, labels=["회의", "샘플"], priority="high",
+                 dueDate=(date.today() + timedelta(days=2)).isoformat(), assignee=username),
+        ],
+        "col-progress": [card("card-guide-ai", "AI 채팅으로 보드 관리하기", GUIDE_AI, priority="medium", assignee=username)],
+        "col-done": [card("card-guide-share", "보드 공유와 계정", GUIDE_SHARE)],
     }
     return {
-        "columns": [{"id": cid, "title": title, "cardIds": [by_column[cid]["id"]]} for cid, title in DEFAULT_COLUMNS],
-        "cards": {c["id"]: c for c in by_column.values()},
+        "columns": [
+            {"id": cid, "title": title, "cardIds": [c["id"] for c in by_column[cid]]} for cid, title in DEFAULT_COLUMNS
+        ],
+        "cards": {c["id"]: c for cards in by_column.values() for c in cards},
     }
 
 SCHEMA = """

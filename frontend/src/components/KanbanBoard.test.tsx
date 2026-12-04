@@ -1,4 +1,4 @@
-import { createRef, useState, type Ref } from "react";
+import { StrictMode, createRef, useState, type Ref } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EditorView } from "@codemirror/view";
@@ -370,6 +370,37 @@ describe("KanbanBoard", () => {
     expect(sendChatMessage).toHaveBeenCalledWith(7, "add a card", []);
     await pause(700);
     expect(saveBoardData).not.toHaveBeenCalled();
+  });
+
+  it("makes cards from a [카드] answer sent in the AI chat, without asking the AI", async () => {
+    renderBoard(true);
+    await loaded();
+    const chat = screen.getByTestId("ai-chat");
+    fireEvent.change(within(chat).getByPlaceholderText(/어시스턴트에게 물어보세요/), {
+      target: { value: "```\n[카드] 회의록 정리\n컬럼: Done\n\n[카드] 자료 공유\n```" },
+    });
+    await userEvent.click(within(chat).getByRole("button", { name: /보내기/ }));
+    expect(await within(chat).findByTestId("ai-notice")).toHaveTextContent("카드 2장을 만들었어요: Backlog 1장, Done 1장.");
+    expect(within(screen.getByTestId("column-col-done")).getByText("회의록 정리")).toBeInTheDocument();
+    expect(sendChatMessage).not.toHaveBeenCalled();
+    await waitFor(() => expect(saveBoardData).toHaveBeenCalled(), { timeout: 2000 });
+    expect(Object.values(lastSaved()[1].cards).map((saved) => saved.title)).toEqual(
+      expect.arrayContaining(["회의록 정리", "자료 공유"])
+    );
+  });
+
+  it("makes each pasted card once, even where React runs state updates twice (development)", async () => {
+    render(
+      <StrictMode>
+        <Harness chatOpen />
+      </StrictMode>
+    );
+    await loaded();
+    const chat = screen.getByTestId("ai-chat");
+    fireEvent.change(within(chat).getByPlaceholderText(/어시스턴트에게 물어보세요/), { target: { value: "[카드] 한 번만\n컬럼: Done" } });
+    await userEvent.click(within(chat).getByRole("button", { name: /보내기/ }));
+    await within(chat).findByTestId("ai-notice");
+    expect(within(screen.getByTestId("column-col-done")).getAllByText("한 번만")).toHaveLength(1);
   });
 
   it("refreshes when another member changed the board", async () => {

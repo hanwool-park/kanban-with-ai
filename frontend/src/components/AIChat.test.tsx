@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { AIChat } from "@/components/AIChat";
 import { getAISettings, saveAISettings, sendChatMessage, type AISettings } from "@/lib/api";
+import { buildCardPrompt } from "@/lib/cardImport";
+import { todayIso } from "@/lib/kanban";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -358,5 +360,65 @@ describe("AIChat", () => {
       await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("making cards with a free AI", () => {
+  const columns = ["Backlog", "To-do", "In progress", "Done"];
+  const prompt = () => buildCardPrompt(columns, todayIso());
+
+  beforeEach(() => {
+    vi.mocked(getAISettings).mockReset();
+  });
+  afterEach(() => {
+    delete (navigator as { clipboard?: unknown }).clipboard;
+    delete (document as { execCommand?: unknown }).execCommand;
+  });
+
+  const renderGuide = async (source: AISettings["source"] = "none") => {
+    vi.mocked(getAISettings).mockResolvedValue({ ...memberView, source });
+    render(<AIChat open onClose={mockOnClose} boardId={7} onBoardUpdate={mockOnBoardUpdate} columnTitles={columns} />);
+    await act(async () => {});
+    return screen.getByTestId("prompt-cards");
+  };
+  const copyButton = (guide: HTMLElement) => within(guide).getByRole("button", { name: "프롬프트 복사" });
+
+  it("is open when no AI is set up and holds the prompt for this board", async () => {
+    const guide = await renderGuide("none");
+    expect(guide).toHaveAttribute("open");
+    expect(within(guide).getByText("API 키 없이 무료 AI로 카드 만들기")).toBeInTheDocument();
+    expect(within(guide).getByRole("textbox", { name: "무료 AI에 붙여 넣을 프롬프트" })).toHaveValue(prompt());
+    expect(guide).toHaveTextContent("회사 기밀과 개인정보는 빼고");
+  });
+
+  it("is closed when an AI is set up", async () => {
+    expect(await renderGuide("file")).not.toHaveAttribute("open");
+  });
+
+  it("copies the prompt", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const guide = await renderGuide();
+    fireEvent.click(copyButton(guide));
+    expect(await within(guide).findByText("복사했어요")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(prompt());
+  });
+
+  it("falls back to the older copy command where the clipboard is blocked, as on an http address", async () => {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { value: execCommand, configurable: true });
+    const guide = await renderGuide();
+    fireEvent.click(copyButton(guide));
+    expect(await within(guide).findByText("복사했어요")).toBeInTheDocument();
+    expect(execCommand).toHaveBeenCalledWith("copy");
+  });
+
+  it("asks to copy by hand when the browser blocks copying", async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: vi.fn(() => false), configurable: true });
+    const guide = await renderGuide();
+    fireEvent.click(copyButton(guide));
+    expect(await within(guide).findByText(/직접 복사해 주세요/)).toBeInTheDocument();
   });
 });

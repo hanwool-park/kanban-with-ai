@@ -9,9 +9,12 @@ import {
   type ChatMessage,
 } from "@/lib/api";
 import { FAQ_ITEMS, LIMITS, SUGGESTION_COUNT, detectUnsupported, type FaqItem } from "@/lib/aiHelp";
+import { buildCardPrompt, parseCardBlocks, type ImportedCard } from "@/lib/cardImport";
+import { todayIso } from "@/lib/kanban";
 import { Markdown } from "@/components/Markdown";
 import { AISettingsDialog } from "@/components/AISettingsDialog";
 import { CloseIcon, GearIcon, HelpIcon, InfoIcon, SendIcon } from "@/components/icons";
+import { styles } from "@/components/ui";
 
 /** What the chat shows. Notices and blocked requests are for the user only and are never sent back as history. */
 type DisplayMessage =
@@ -28,6 +31,10 @@ type AIChatProps = {
   onClose: () => void;
   boardId: number;
   onBoardUpdate: (board: BoardData, version: number) => void;
+  /** Puts cards pasted from a free AI on the board and returns what to tell the user (lib/cardImport). */
+  onImportCards?: (cards: ImportedCard[]) => string;
+  /** The board's columns, named in the prompt for a free AI. */
+  columnTitles?: string[];
   /** Runs before each request, e.g. to save pending edits so the assistant sees them. */
   beforeSend?: () => Promise<unknown>;
 };
@@ -66,8 +73,71 @@ const Suggestions = ({ onPick }: { onPick: (item: FaqItem) => void }) => (
   </div>
 );
 
-const ChatHelp = ({ onPick }: { onPick: (item: FaqItem) => void }) => (
+/** The clipboard API first; a plain-http page (the office network) has none, so then the older copy command. */
+const copyText = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.readOnly = true;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+    box.setSelectionRange(0, text.length); // iOS selects only this way
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      box.remove();
+    }
+  }
+};
+
+/** Without an API key a free AI writes the cards from this prompt, and its answer is pasted back here (lib/cardImport). */
+const PromptCardsGuide = ({ open, columnTitles }: { open: boolean; columnTitles: string[] }) => {
+  const prompt = buildCardPrompt(columnTitles, todayIso());
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <details open={open} data-testid="prompt-cards" className="rounded-xl border border-[var(--stroke)] p-3">
+      <summary className="cursor-pointer text-sm font-semibold text-[var(--support)]">API 키 없이 무료 AI로 카드 만들기</summary>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-[var(--muted)]">
+        <li>아래 프롬프트를 복사합니다.</li>
+        <li>ChatGPT, Claude, Gemini 무료 버전에 붙여 넣고, 맨 아래에 대화 내용이나 주요 내용을 넣어 보냅니다.</li>
+        <li>AI가 준 답(코드 블록)을 복사해 이 채팅창에 붙여 넣고 보내면 카드가 만들어져요.</li>
+      </ol>
+      <textarea
+        readOnly
+        value={prompt}
+        rows={6}
+        aria-label="무료 AI에 붙여 넣을 프롬프트"
+        onFocus={(event) => event.currentTarget.select()}
+        className="mt-2 w-full resize-y rounded-lg border border-[var(--stroke)] bg-[var(--tint)] px-2.5 py-2 font-mono text-xs leading-5 text-[var(--support)] outline-none"
+      />
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" onClick={async () => setCopied(await copyText(prompt))} className={styles.secondary}>
+          프롬프트 복사
+        </button>
+        <span role="status" className="text-xs leading-5 text-[var(--muted)]">
+          {copied === true && "복사했어요"}
+          {copied === false && "브라우저가 복사를 막았어요. 위 글을 길게 누르거나 끌어서 직접 복사해 주세요."}
+        </span>
+      </div>
+      <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+        무료 AI에 넣은 내용은 그 회사로 전송돼요. 회사 기밀과 개인정보는 빼고 넣으세요.
+      </p>
+    </details>
+  );
+};
+
+type ChatHelpProps = { onPick: (item: FaqItem) => void; noAi: boolean; columnTitles: string[] };
+
+const ChatHelp = ({ onPick, noAi, columnTitles }: ChatHelpProps) => (
   <div className="space-y-5" data-testid="ai-help">
+    <PromptCardsGuide open={noAi} columnTitles={columnTitles} />
     <p className="text-sm leading-6 text-[var(--muted)]">
       카드를 만들고, 옮기고, 수정해 달라고 요청해 보세요. 아래 자주 쓰는 요청을 눌러 시작할 수 있습니다.
     </p>
@@ -94,7 +164,15 @@ const ChatHelp = ({ onPick }: { onPick: (item: FaqItem) => void }) => (
 );
 
 // Stays mounted while closed so the conversation survives closing the panel.
-export const AIChat = ({ open, onClose, boardId, onBoardUpdate, beforeSend }: AIChatProps) => {
+export const AIChat = ({
+  open,
+  onClose,
+  boardId,
+  onBoardUpdate,
+  beforeSend,
+  onImportCards,
+  columnTitles = ["Backlog", "To-do", "In progress", "Done"],
+}: AIChatProps) => {
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -120,6 +198,15 @@ export const AIChat = ({ open, onClose, boardId, onBoardUpdate, beforeSend }: AI
     if (!text || sending) return;
     setError(null);
     setShowHelp(false);
+
+    // Cards a free AI wrote from the prompt in the help are made here: no AI request, no API key needed.
+    const imported = onImportCards ? parseCardBlocks(text) : [];
+    if (onImportCards && imported.length) {
+      const notice = onImportCards(imported); // not inside the updater below: React may run that twice
+      setMessages((prev) => [...prev, { role: "user", content: text, local: true }, { role: "notice", content: notice }]);
+      setInput("");
+      return;
+    }
 
     // Things the assistant cannot do get an explanation straight away, without spending an AI request.
     const unsupported = detectUnsupported(text);
@@ -228,7 +315,7 @@ export const AIChat = ({ open, onClose, boardId, onBoardUpdate, beforeSend }: AI
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {helpVisible ? (
-          <ChatHelp onPick={pickFaq} />
+          <ChatHelp onPick={pickFaq} noAi={aiInfo?.source === "none"} columnTitles={columnTitles} />
         ) : (
           <div className="flex flex-col gap-3">
             {messages.map((message, index) =>

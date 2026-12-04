@@ -36,8 +36,8 @@ def test_register_returns_token_and_creates_first_board(client):
     assert [c["title"] for c in board["data"]["columns"]] == [
         "Backlog", "To-do", "In progress", "Done",
     ]
-    # One guide card per column shows a first-time user how things work.
-    assert [len(c["cardIds"]) for c in board["data"]["columns"]] == [1, 1, 1, 1]
+    # Guide cards and an example card show a first-time user how things work.
+    assert [len(c["cardIds"]) for c in board["data"]["columns"]] == [2, 2, 1, 1]
     assert board["data"]["cards"]["card-guide-ai"]["assignee"] == "alice"
 
 
