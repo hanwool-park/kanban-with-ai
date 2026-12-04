@@ -1,0 +1,291 @@
+@import "tailwindcss";
+
+/*
+  Palette: White + Black, cobalt pop (60 / 30 / 10).
+  - base    60%  page background
+  - support 30%  text, cards, borders and UI
+  - accent  10%  primary buttons, one headline word, the board columns' glow, and links, tags and callouts in
+                 card text. Never place it on black (contrast 1.9).
+  muted, stroke and tint are the support color at lower strength; danger is only for errors and destructive actions.
+*/
+:root {
+  --base: #fdfbfe;
+  --support: #000000;
+  --accent: #2f3281;
+  --accent-soft: rgba(47, 50, 129, 0.1);
+  --muted: #605f61;
+  --stroke: rgba(0, 0, 0, 0.12);
+  --tint: rgba(0, 0, 0, 0.045);
+  --danger: #b42318;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow-accent: 0 12px 32px -8px rgba(47, 50, 129, 0.42), 0 2px 8px rgba(47, 50, 129, 0.16);
+}
+
+@theme inline {
+  --color-background: var(--base);
+  --color-foreground: var(--support);
+  --font-sans: var(--font-body);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--base);
+  color: var(--support);
+  font-family: var(--font-body), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  margin: 0;
+  word-break: keep-all; /* Korean wraps between words, not inside them */
+}
+
+.font-display {
+  font-family: var(--font-body), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--support);
+  outline-offset: 2px;
+}
+
+/* Card details and AI answers (components/Markdown.tsx). Sizes are relative so the text follows its container. */
+.md {
+  overflow-wrap: anywhere;
+}
+.md :where(p, ul, ol, blockquote, pre, table, hr, h1, h2, h3, h4, h5, h6, .callout, .footnotes) {
+  margin: 0.5em 0 0;
+}
+.md > :first-child,
+.md .callout > :first-child,
+.md li > :first-child {
+  margin-top: 0;
+}
+.md :where(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--support);
+}
+.md h1 {
+  font-size: 1.15em;
+}
+.md h2 {
+  font-size: 1.07em;
+}
+.md :where(h3, h4, h5, h6) {
+  font-size: 1em;
+}
+.md ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.md ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.md li + li,
+.md li > :where(ul, ol) {
+  margin-top: 0.15em;
+}
+.md ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.1em;
+}
+.md .task-list-item input {
+  margin: 0 0.4em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--accent);
+}
+.md .task-list-item input:not(:disabled) {
+  cursor: pointer;
+}
+.md blockquote {
+  border-left: 3px solid var(--stroke);
+  padding-left: 0.75em;
+  color: var(--muted);
+}
+.md code {
+  border-radius: 0.25rem;
+  background: var(--tint);
+  padding: 0.05em 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+.md pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--tint);
+  padding: 0.5em 0.75em;
+}
+.md pre code {
+  background: none;
+  padding: 0;
+}
+.md mark {
+  border-radius: 0.2em;
+  background: rgba(47, 50, 129, 0.16);
+  color: inherit;
+  padding: 0 0.15em;
+}
+.md :where(a, .md-link) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md .md-wikilink {
+  font-weight: 600;
+  color: var(--accent);
+}
+.md button.md-wikilink {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.md :where(.md-unresolved, .md-embed) {
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.md .md-tag {
+  border-radius: 9999px;
+  background: var(--accent-soft);
+  padding: 0 0.45em;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.md table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.md :where(th, td) {
+  border: 1px solid var(--stroke);
+  padding: 0.25em 0.5em;
+  text-align: left;
+}
+.md th {
+  background: var(--tint);
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--stroke);
+}
+.md .callout {
+  border-left: 3px solid var(--accent);
+  border-radius: 0.5rem;
+  background: rgba(47, 50, 129, 0.06);
+  padding: 0.5em 0.75em;
+  color: var(--support);
+}
+.md .callout > * + * {
+  margin-top: 0.25em;
+}
+.md .callout-title {
+  font-weight: 700;
+  color: var(--accent);
+}
+.md summary.callout-title {
+  cursor: pointer;
+}
+.md :where(.callout[data-callout="warning"], .callout[data-callout="caution"], .callout[data-callout="attention"], .callout[data-callout="danger"], .callout[data-callout="error"], .callout[data-callout="bug"], .callout[data-callout="failure"], .callout[data-callout="fail"], .callout[data-callout="missing"]) {
+  border-left-color: var(--danger);
+  background: rgba(180, 35, 24, 0.06);
+}
+.md :where(.callout[data-callout="warning"], .callout[data-callout="caution"], .callout[data-callout="attention"], .callout[data-callout="danger"], .callout[data-callout="error"], .callout[data-callout="bug"], .callout[data-callout="failure"], .callout[data-callout="fail"], .callout[data-callout="missing"]) > .callout-title {
+  color: var(--danger);
+}
+.md .footnotes {
+  border-top: 1px solid var(--stroke);
+  padding-top: 0.25em;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+/* The card editor (MarkdownEditor): the .md styles above, applied to text that is still being typed. */
+.md-editor .cm-editor {
+  border: 1px solid var(--stroke);
+  border-radius: 0.5rem;
+}
+.md-editor .cm-editor.cm-focused {
+  outline: none;
+  border-color: var(--support);
+}
+.md-editor .cm-scroller {
+  font-family: inherit;
+  line-height: 1.6;
+  min-height: 10rem;
+  max-height: 50vh;
+}
+.md-editor .cm-content {
+  padding: 0.5rem 0;
+}
+.md-editor .cm-line {
+  padding: 0 0.75rem;
+}
+.md-editor .cm-h1 {
+  font-size: 1.4em;
+  font-weight: 700;
+}
+.md-editor .cm-h2 {
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.md-editor :is(.cm-h3, .cm-h4, .cm-h5, .cm-h6) {
+  font-weight: 700;
+}
+.md-editor .cm-quote {
+  border-left: 3px solid var(--stroke);
+  color: var(--muted);
+}
+.md-editor .cm-codeblock {
+  background: var(--tint);
+  font-family: var(--font-mono, monospace);
+}
+.md-editor .cm-comment {
+  color: var(--muted);
+}
+.md-editor .cm-task {
+  margin-right: 0.15em;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.md-editor-compact .cm-scroller {
+  min-height: 3.5rem;
+  max-height: 12rem;
+}
+.md-editor .cm-block {
+  padding: 0.25rem 0.75rem;
+  white-space: normal; /* the editor keeps line breaks; a drawn box must not */
+}
+
+/* On a board card: a few lines of the details, with the same formatting. */
+.md-compact {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.md-compact :where(p, ul, ol, blockquote, pre, table, hr, h1, h2, h3, h4, h5, h6, .callout, .footnotes) {
+  margin-top: 0.2em;
+}
+.md-compact :where(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+}
+.md-compact .callout {
+  padding: 0.15em 0.5em;
+}
+
+/* Touch screens (iPhone, iPad): Safari zooms into a field whose text is under 16px, so fields use 16px there. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .cm-content {
+    font-size: 16px;
+  }
+}

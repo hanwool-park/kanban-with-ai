@@ -1,0 +1,1 @@
+Start, stop and backup scripts for Mac (.sh) and Windows (.bat). Docker names: image and container `kanvas-studio`, data volume `kanvas-studio-data`; settings and the invite code live in `~/.kanvas-studio` (mounted at `/app/config`). The start script runs backend/setup_team.py first, and on a Mac passes the office-network address as `PUBLIC_URL`.

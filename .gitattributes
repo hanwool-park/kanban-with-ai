@@ -1,0 +1,3 @@
+# Line endings must survive a Windows clone
+*.sh text eol=lf
+*.bat text eol=crlf
