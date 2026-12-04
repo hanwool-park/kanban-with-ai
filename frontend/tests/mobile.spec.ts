@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addCard, boardSaved, openAppSettings, signIn, signUp } from "./helpers";
+import { addCard, boardSaved, signIn, signUp } from "./helpers";
 
 // Runs as an iPhone and an iPad (Safari's engine) and an Android phone (Chrome's): see playwright.config.ts.
 
@@ -7,10 +7,11 @@ const fitsWidth = (page: Page) => page.evaluate(() => document.documentElement.s
 
 test("an admin reaches user management from settings, and the page stays within the screen", async ({ page }) => {
   await signIn(page, "user", "password");
-  await (await openAppSettings(page)).getByRole("button", { name: "사용자 관리" }).click();
+  await page.getByRole("button", { name: "설정", exact: true }).tap();
+  await page.getByRole("dialog", { name: "설정" }).getByRole("button", { name: "사용자 관리" }).tap();
   await expect(page.getByTestId("admin-users")).toBeVisible();
   expect(await fitsWidth(page)).toBe(true); // the table scrolls inside its own box
-  await page.getByRole("button", { name: "뒤로" }).click();
+  await page.getByRole("button", { name: "뒤로" }).tap();
   await expect(page.getByTestId("board-switcher")).toBeVisible();
   await expect(page.getByTestId("admin-users")).toHaveCount(0);
 });
@@ -41,7 +42,7 @@ test.describe("a member", () => {
   });
 
   test("fields use 16px text, so Safari does not zoom in when one is tapped", async ({ page }) => {
-    await page.getByTestId("column-col-backlog").getByRole("button", { name: /새 카드 추가/ }).click();
+    await page.getByTestId("column-col-backlog").getByRole("button", { name: /새 카드 추가/ }).tap();
     const fontSize = (selector: string) =>
       page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontSize);
     expect(await fontSize('input[placeholder="카드 제목"]')).toBe("16px");
@@ -49,15 +50,16 @@ test.describe("a member", () => {
   });
 
   test("the card editor and settings fit the screen", async ({ page }) => {
-    await page.getByTestId("card-card-guide-format").click();
+    await page.getByTestId("card-card-guide-format").tap(); // a quick tap opens the card; only a long press drags
     const editor = page.getByRole("dialog", { name: "카드 편집" });
     await expect(editor.getByRole("button", { name: "뒤로" })).toBeInViewport();
     await expect(editor.getByRole("button", { name: "저장" })).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
     await page.screenshot({ path: test.info().outputPath("card.png") });
-    await editor.getByRole("button", { name: "취소" }).click();
+    await editor.getByRole("button", { name: "취소" }).tap();
 
-    const settings = await openAppSettings(page);
+    await page.getByRole("button", { name: "설정", exact: true }).tap();
+    const settings = page.getByRole("dialog", { name: "설정" });
     await expect(settings.getByRole("link", { name: "커피 한 잔 보내기" })).toBeVisible();
     await expect(settings.getByText(/공유 버튼 → 홈 화면에 추가/)).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
@@ -65,15 +67,15 @@ test.describe("a member", () => {
   });
 
   test("the AI chat opens full screen and the board menu stays on screen", async ({ page }) => {
-    await page.getByTestId("ai-chat-toggle").click();
+    await page.getByTestId("ai-chat-toggle").tap();
     const chat = page.getByTestId("ai-chat");
     await expect(chat.getByRole("button", { name: "AI 채팅 닫기" })).toBeInViewport();
     await expect(chat.getByRole("textbox")).toBeInViewport();
     expect(await fitsWidth(page)).toBe(true);
-    await chat.getByRole("button", { name: "AI 채팅 닫기" }).click();
+    await chat.getByRole("button", { name: "AI 채팅 닫기" }).tap();
     await expect(chat).toHaveCount(0);
 
-    await page.getByTestId("board-switcher").click();
+    await page.getByTestId("board-switcher").tap();
     const menu = await page.getByTestId("board-menu").boundingBox();
     expect(menu!.x).toBeGreaterThanOrEqual(0);
     expect(menu!.x + menu!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -81,11 +83,13 @@ test.describe("a member", () => {
 
   test("the app can be added to the home screen: manifest and icons are served", async ({ page, request }) => {
     const manifest = await (await request.get("/manifest.webmanifest")).json();
-    expect(manifest).toMatchObject({ name: "Kanvas Studio", short_name: "Kanvas", display: "standalone", start_url: "/" });
+    expect(manifest).toMatchObject({ id: "/", name: "Kanvas Studio", short_name: "Kanvas", display: "standalone", start_url: "/" });
     for (const icon of manifest.icons) expect((await request.get(icon.src)).status()).toBe(200);
     const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
     expect((await request.get(appleIcon!)).status()).toBe(200);
     await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Kanvas Studio");
+    // iOS before 16.4 reads only this tag, not the manifest, to open a home-screen app full screen.
+    await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
   });
 
   test("a long press picks a card up and moves it; a quick swipe scrolls instead", async ({ page, browserName }) => {

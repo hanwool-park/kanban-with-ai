@@ -5,6 +5,7 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "Kanvas Studio",
     short_name: "Kanvas",
     description: "팀 업무를 칸반 보드와 AI로 정리하는 업무 보드",
